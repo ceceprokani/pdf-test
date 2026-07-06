@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<title>Laporan Hasil Tes Psikologi</title>
+<style>
+  {{embedFont "Roboto" "Roboto-Regular.ttf" 400}}
+  {{embedFont "Roboto" "Roboto-Bold.ttf" 700}}
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  body {
+    font-family: "Roboto", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 10pt;
+    color: #1f2937;
+    line-height: 1.6;
+  }
+
+  .content { position: relative; z-index: 1; }
+
+  .report-title { text-align: center; margin-bottom: 8mm; }
+  .report-title h1 { font-size: 16pt; color: #0f766e; text-transform: uppercase; letter-spacing: 0.06em; }
+  .report-title .number { color: #6b7280; font-size: 9.5pt; margin-top: 1mm; }
+
+  h2.section {
+    font-size: 12pt;
+    color: #0f766e;
+    border-bottom: 2px solid #0f766e;
+    padding-bottom: 1.5mm;
+    margin: 7mm 0 4mm;
+    break-after: avoid;
+  }
+
+  /* Identity — nested table demo */
+  table.identity { width: 100%; border-collapse: collapse; }
+  table.identity > tbody > tr > td { padding: 1.2mm 2mm; vertical-align: top; }
+  table.identity .label { width: 38mm; color: #6b7280; }
+  table.identity .sep { width: 4mm; }
+  table.identity .value { font-weight: 700; }
+  table.inner { width: 100%; border-collapse: collapse; font-size: 9pt; }
+  table.inner td { padding: 0.8mm 0; }
+
+  /* Scores — rowspan + repeating header */
+  table.scores { width: 100%; border-collapse: collapse; margin-top: 2mm; }
+  table.scores thead { display: table-header-group; }
+  table.scores th {
+    background: #0f766e;
+    color: #ffffff;
+    font-size: 8.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 2.6mm 3mm;
+    text-align: left;
+  }
+  table.scores td { padding: 2.4mm 3mm; border: 1px solid #e5e7eb; vertical-align: top; }
+  table.scores tr { break-inside: avoid; page-break-inside: avoid; }
+  table.scores td.group {
+    background: #f0fdfa;
+    font-weight: 700;
+    color: #115e59;
+    width: 34mm;
+  }
+  table.scores td.score { text-align: center; font-weight: 700; width: 16mm; }
+  table.scores td.category { width: 34mm; }
+
+  /* Bar chart — pure CSS/HTML, prints reliably */
+  .chart { margin-top: 3mm; }
+  .chart-row { display: flex; align-items: center; gap: 3mm; margin-bottom: 2mm; break-inside: avoid; }
+  .chart-label { width: 28mm; font-size: 8.5pt; color: #4b5563; text-align: right; }
+  .chart-track { flex: 1; background: #f3f4f6; border-radius: 1mm; height: 5.5mm; position: relative; }
+  .chart-bar {
+    height: 100%;
+    border-radius: 1mm;
+    background: linear-gradient(90deg, #14b8a6, #0f766e);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 2mm;
+    color: #ffffff;
+    font-size: 8pt;
+    font-weight: 700;
+  }
+  .chart-scale { display: flex; justify-content: space-between; font-size: 7.5pt; color: #9ca3af; margin-left: 31mm; margin-top: 1mm; }
+
+  .summary-box {
+    background: #f0fdfa;
+    border-left: 3px solid #0f766e;
+    padding: 4mm 5mm;
+    border-radius: 0 2mm 2mm 0;
+    break-inside: avoid;
+  }
+
+  ol.recommendations { margin-left: 6mm; }
+  ol.recommendations li { margin-bottom: 2mm; }
+
+  .page-break { page-break-before: always; }
+
+  .signature-block { display: flex; justify-content: flex-end; margin-top: 12mm; break-inside: avoid; }
+  .signature { text-align: center; min-width: 60mm; }
+  .signature .place-date { font-size: 9.5pt; color: #4b5563; }
+  .signature .space { height: 20mm; }
+  .signature .name { font-weight: 700; text-decoration: underline; }
+  .signature .license { font-size: 8.5pt; color: #6b7280; }
+</style>
+</head>
+<body>
+  {{> watermark}}
+  <div class="content">
+    <div class="report-title">
+      <h1>{{reportTitle}}</h1>
+      <div class="number">No. {{reportNumber}} — Tes: {{formatDate testDate "long"}}</div>
+    </div>
+
+    <h2 class="section">A. Identitas Peserta</h2>
+    <table class="identity">
+      <tbody>
+        <tr>
+          <td class="label">Nama Lengkap</td><td class="sep">:</td>
+          <td class="value">{{participant.name}}</td>
+        </tr>
+        <tr>
+          <td class="label">Tanggal Lahir</td><td class="sep">:</td>
+          <td class="value">{{formatDate participant.birthDate "long"}}</td>
+        </tr>
+        <tr>
+          <td class="label">Jenis Kelamin</td><td class="sep">:</td>
+          <td class="value">{{participant.gender}}</td>
+        </tr>
+        <tr>
+          <td class="label">Sekolah / Kelas</td><td class="sep">:</td>
+          <td>
+            <!-- nested table -->
+            <table class="inner">
+              <tr><td class="value" style="font-weight:700;">{{participant.school}}</td></tr>
+              <tr><td style="color:#6b7280;">Kelas {{participant.grade}}</td></tr>
+            </table>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 class="section">B. Ringkasan Hasil</h2>
+    <div class="summary-box">{{summary}}</div>
+
+    <h2 class="section">C. Rincian Skor per Aspek</h2>
+    <table class="scores">
+      <thead>
+        <tr>
+          <th>Kelompok</th>
+          <th>Aspek</th>
+          <th style="text-align:center;">Skor</th>
+          <th>Kategori</th>
+          <th>Keterangan</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each aspectGroups}}
+          {{#each aspects}}
+            <tr>
+              {{#if @first}}
+                <td class="group" rowspan="{{../aspects.length}}">{{../group}}</td>
+              {{/if}}
+              <td>{{name}}</td>
+              <td class="score">{{score}}</td>
+              <td class="category">{{category}}</td>
+              <td>{{description}}</td>
+            </tr>
+          {{/each}}
+        {{/each}}
+      </tbody>
+    </table>
+
+    <div class="page-break"></div>
+
+    <h2 class="section">D. Grafik Profil Skor</h2>
+    <div class="chart">
+      {{#each chart}}
+        <div class="chart-row">
+          <div class="chart-label">{{label}}</div>
+          <div class="chart-track">
+            <div class="chart-bar" style="width: {{percent}}%;">{{value}}</div>
+          </div>
+        </div>
+      {{/each}}
+      <div class="chart-scale"><span>0</span><span>35</span><span>70</span><span>105</span><span>140</span></div>
+    </div>
+
+    <h2 class="section">E. Rekomendasi</h2>
+    <ol class="recommendations">
+      {{#each recommendations}}
+        <li>{{this}}</li>
+      {{/each}}
+    </ol>
+
+    <div class="signature-block">
+      <div class="signature">
+        <div class="place-date">Bandung, {{formatDate issuedDate "long"}}</div>
+        <div class="place-date">{{institution}}</div>
+        <div class="space"></div>
+        <div class="name">{{psychologist.name}}</div>
+        <div class="license">{{psychologist.licenseNumber}}</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

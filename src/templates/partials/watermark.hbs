@@ -1,0 +1,9 @@
+{{#if watermark}}
+<div style="position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 0; pointer-events: none; opacity: {{default watermark.opacity 0.08}};">
+  {{#if (eq watermark.type "image")}}
+    <img src="{{asset watermark.image}}" alt="" style="max-width: 60%; max-height: 60%; transform: rotate({{default watermark.rotation 0}}deg);" />
+  {{else}}
+    <span style="font-size: {{default watermark.fontSize '96px'}}; font-weight: 800; letter-spacing: 0.1em; color: {{default watermark.color '#1f2937'}}; transform: rotate({{default watermark.rotation -30}}deg); white-space: nowrap; text-transform: uppercase;">{{watermark.text}}</span>
+  {{/if}}
+</div>
+{{/if}}

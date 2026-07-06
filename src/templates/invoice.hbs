@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<title>Invoice</title>
+<style>
+  {{embedFont "Inter" "Inter-Regular.ttf" 400}}
+  {{embedFont "Inter" "Inter-Bold.ttf" 700}}
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  body {
+    font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 10pt;
+    color: #1f2937;
+    line-height: 1.5;
+  }
+
+  .content { position: relative; z-index: 1; }
+
+  .invoice-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8mm;
+  }
+  .invoice-title { font-size: 24pt; font-weight: 700; color: #1d4ed8; letter-spacing: 0.04em; }
+  .invoice-number { color: #6b7280; margin-top: 1mm; }
+
+  .status-badge {
+    display: inline-block;
+    padding: 2mm 5mm;
+    border-radius: 2mm;
+    font-weight: 700;
+    font-size: 10pt;
+    letter-spacing: 0.08em;
+  }
+  .status-badge.unpaid { background: #fef2f2; color: #b91c1c; border: 1px solid #fca5a5; }
+  .status-badge.paid { background: #f0fdf4; color: #15803d; border: 1px solid #86efac; }
+
+  .parties { display: flex; gap: 10mm; margin-bottom: 8mm; }
+  .party { flex: 1; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 2mm; padding: 4mm 5mm; break-inside: avoid; }
+  .party h3 {
+    font-size: 8pt;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #9ca3af;
+    margin-bottom: 2mm;
+  }
+  .party .name { font-weight: 700; color: #111827; }
+  .party .detail { font-size: 9pt; color: #4b5563; }
+
+  .dates { display: flex; gap: 10mm; margin-bottom: 6mm; font-size: 9.5pt; }
+  .dates .label { color: #6b7280; }
+  .dates .value { font-weight: 700; }
+
+  table.items { width: 100%; border-collapse: collapse; margin-bottom: 6mm; }
+  table.items thead { display: table-header-group; } /* repeat header on every page */
+  table.items th {
+    background: #1d4ed8;
+    color: #ffffff;
+    font-size: 8.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 3mm;
+    text-align: left;
+  }
+  table.items th.num, table.items td.num { text-align: right; white-space: nowrap; }
+  table.items th.center, table.items td.center { text-align: center; }
+  table.items tbody tr { break-inside: avoid; page-break-inside: avoid; }
+  table.items tbody td { padding: 2.6mm 3mm; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+  table.items tbody tr:nth-child(even) { background: #f9fafb; }
+  .item-name { font-weight: 700; color: #111827; }
+  .item-desc { font-size: 8.5pt; color: #6b7280; }
+
+  table.items tfoot td { padding: 2.2mm 3mm; }
+  table.items tfoot .totals-label { text-align: right; color: #6b7280; }
+  table.items tfoot .totals-value { text-align: right; font-weight: 700; white-space: nowrap; }
+  table.items tfoot tr.grand td {
+    background: #eff6ff;
+    border-top: 2px solid #1d4ed8;
+    font-size: 12pt;
+    font-weight: 700;
+    color: #1d4ed8;
+  }
+
+  .payment { display: flex; gap: 10mm; break-inside: avoid; }
+  .payment-box { flex: 1; border: 1px solid #e5e7eb; border-radius: 2mm; padding: 4mm 5mm; }
+  .payment-box h4 {
+    font-size: 8pt;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #9ca3af;
+    margin-bottom: 2mm;
+  }
+  .payment-box .notes { font-size: 9pt; color: #4b5563; }
+  .bank-row { display: flex; justify-content: space-between; font-size: 9.5pt; padding: 1mm 0; }
+  .bank-row .label { color: #6b7280; }
+  .bank-row .value { font-weight: 700; }
+</style>
+</head>
+<body>
+  {{> watermark}}
+  <div class="content">
+    <div class="invoice-head">
+      <div>
+        <div class="invoice-title">INVOICE</div>
+        <div class="invoice-number">{{invoiceNumber}}</div>
+      </div>
+      <div class="status-badge {{lowercase status}}">{{uppercase status}}</div>
+    </div>
+
+    <div class="parties">
+      <div class="party">
+        <h3>Dari</h3>
+        <div class="name">{{company.name}}</div>
+        <div class="detail">{{company.address}}</div>
+        <div class="detail">{{company.email}} — {{company.phone}}</div>
+      </div>
+      <div class="party">
+        <h3>Ditagihkan Kepada</h3>
+        <div class="name">{{customer.name}}</div>
+        <div class="detail">{{customer.address}}</div>
+        <div class="detail">{{customer.email}}</div>
+      </div>
+    </div>
+
+    <div class="dates">
+      <div><span class="label">Tanggal Invoice:</span> <span class="value">{{formatDate issuedDate "long"}}</span></div>
+      <div><span class="label">Jatuh Tempo:</span> <span class="value">{{formatDate dueDate "long"}}</span></div>
+    </div>
+
+    <table class="items">
+      <thead>
+        <tr>
+          <th class="center" style="width: 8mm;">No</th>
+          <th>Deskripsi</th>
+          <th class="center" style="width: 14mm;">Qty</th>
+          <th class="num" style="width: 32mm;">Harga Satuan</th>
+          <th class="num" style="width: 32mm;">Jumlah</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each items}}
+          <tr>
+            <td class="center">{{add @index 1}}</td>
+            <td>
+              <div class="item-name">{{name}}</div>
+              {{#if description}}<div class="item-desc">{{description}}</div>{{/if}}
+            </td>
+            <td class="center">{{quantity}}</td>
+            <td class="num">{{currency unitPrice}}</td>
+            <td class="num">{{currency lineTotal}}</td>
+          </tr>
+        {{/each}}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="4" class="totals-label">Subtotal</td>
+          <td class="totals-value">{{currency subtotal}}</td>
+        </tr>
+        {{#ifCond discountPercent ">" 0}}
+          <tr>
+            <td colspan="4" class="totals-label">Diskon ({{discountPercent}}%)</td>
+            <td class="totals-value">- {{currency discountAmount}}</td>
+          </tr>
+        {{/ifCond}}
+        <tr>
+          <td colspan="4" class="totals-label">PPN ({{taxPercent}}%)</td>
+          <td class="totals-value">{{currency taxAmount}}</td>
+        </tr>
+        <tr class="grand">
+          <td colspan="4" class="totals-label" style="color:#1d4ed8;">TOTAL</td>
+          <td class="totals-value">{{currency total}}</td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <div class="payment">
+      <div class="payment-box">
+        <h4>Pembayaran</h4>
+        <div class="bank-row"><span class="label">Bank</span><span class="value">{{bank.name}}</span></div>
+        <div class="bank-row"><span class="label">No. Rekening</span><span class="value">{{bank.accountNumber}}</span></div>
+        <div class="bank-row"><span class="label">Atas Nama</span><span class="value">{{bank.accountHolder}}</span></div>
+      </div>
+      <div class="payment-box">
+        <h4>Catatan</h4>
+        <div class="notes">{{notes}}</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
